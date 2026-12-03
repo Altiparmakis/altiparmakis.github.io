@@ -84,7 +84,7 @@
           "</div>" +
         "</div>" +
       "</div>" +
-      '<dl class="fields">' + R.fields.map(fieldHtml).join("") + "</dl>";
+      '<h2 class="vh">Details</h2><dl class="fields">' + R.fields.map(fieldHtml).join("") + "</dl>";
   }
 
   /* ---------- Related lists ---------- */
@@ -176,7 +176,7 @@
         esc(data.label) + '<span class="tab-count">(' + data.rows.length + ")</span></button>";
     }).join("");
     $("#related").innerHTML =
-      '<div class="tabs" role="tablist" aria-label="Related lists">' + tabs + '<span class="tab-indicator" aria-hidden="true"></span></div>' +
+      '<h2 class="vh">Related lists</h2><div class="tabs" role="tablist" aria-label="Related lists">' + tabs + '<span class="tab-indicator" aria-hidden="true"></span></div>' +
       LISTS.map(listHtml).join("") +
       '<span class="vh" id="hint-preview">Press Enter to open the preview.</span>';
   }
@@ -214,12 +214,12 @@
 
   /* Compact record bar: the form header that stays once the record's own actions scroll away. */
   function renderStuck() {
-    var ph = R.person.photo;
     $("#stuck").innerHTML =
-      '<picture class="stuck-photo"><source srcset="' + esc(ph.smallWebp) + '" type="image/webp"><img src="' + esc(ph.smallJpg) + '" alt="" width="28" height="28"></picture>' +
-      '<span class="stuck-name">' + esc(R.person.name) + '</span>' +
-      '<span class="stuck-num">' + esc(R.meta.number) + '</span>' +
-      '<a class="btn btn--primary" href="' + esc(mailto) + '" tabindex="-1">Contact</a>';
+      '<div class="stuck-in"><div class="stuck-main">' +
+        '<span class="stuck-name">' + esc(R.person.name) + '</span>' +
+        '<span class="stuck-num">' + esc(R.meta.number) + '</span>' +
+        '<a class="btn btn--primary" href="' + esc(mailto) + '" tabindex="-1">Contact</a>' +
+      "</div></div>";
   }
 
   function wireStuck() {
@@ -496,9 +496,19 @@
         (p.live ? '<a class="btn btn--primary" ' + ext(p.live) + ">Live" + icon("external") + newTab + "</a>" : "") +
       "</div>";
     openDialog(panel, function () { var c = $("[data-close]", panel); if (c) c.focus(); });
+    setHash(p.number.toLowerCase());
+  }
+
+  function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+  function projectFromHash(hash) {
+    return R.projects.rows.filter(function (p) { return p.number.toLowerCase() === hash || slug(p.name) === hash; })[0];
+  }
+  function setHash(h) {
+    try { history.replaceState(null, "", location.pathname + location.search + (h ? "#" + h : "")); } catch (e) {}
   }
 
   function closePreview() {
+    setHash("");
     closeDialog(panel, function () {
       if (panelReturn && document.contains(panelReturn)) panelReturn.focus({ preventScroll: true });
     });
@@ -514,7 +524,7 @@
     toastTimer = setTimeout(function () { toastEl.classList.remove("is-visible"); }, 2400);
   }
 
-  function copy(text, msg) {
+  function copy(text, msg, failMsg) {
     function fallback() {
       var ta = document.createElement("textarea");
       ta.value = text;
@@ -526,7 +536,7 @@
       var ok = false;
       try { ok = document.execCommand("copy"); } catch (e) {}
       ta.remove();
-      toast(ok ? msg : "Copy blocked by the browser");
+      toast(ok ? msg : failMsg || "Copy blocked by the browser");
     }
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(text).then(function () { toast(msg); }, fallback);
@@ -535,8 +545,18 @@
     }
   }
 
+  /* Contact opens the mail app and also copies the address, so webmail users are never left with nothing. */
+  function copyAddress() { copy(R.links.email, R.links.email + " copied", R.links.email); }
+  function contact() { copyAddress(); location.href = mailto; }
+  function wireContact() {
+    document.addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest('a[href^="mailto:"]')) copyAddress();
+    });
+  }
+
   function recordUrl() {
-    return /^https?:$/.test(location.protocol) ? location.origin + location.pathname : R.meta.url;
+    var base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : R.meta.url;
+    return base + (panel.open && location.hash ? location.hash : "");
   }
 
   /* ---------- XML view ---------- */
@@ -558,7 +578,7 @@
     var t = R.meta.table;
     var rows = xmlRows();
     var plain = ['<?xml version="1.0" encoding="UTF-8"?>', '<unload unload_date="' + updatedStamp + '">', "  <" + t + ' action="INSERT_OR_UPDATE">']
-      .concat(rows.map(function (r) { return "    <" + r[0] + ">" + r[1] + "</" + r[0] + ">"; }))
+      .concat(rows.map(function (r) { return "    <" + r[0] + ">" + esc(r[1]) + "</" + r[0] + ">"; }))
       .concat(["  </" + t + ">", "</unload>"]).join("\n");
     function tag(name, attrs) { return '<span class="x-tag">&lt;' + name + (attrs || "") + "&gt;</span>"; }
     function close(name) { return '<span class="x-tag">&lt;/' + name + "&gt;</span>"; }
@@ -596,6 +616,7 @@
     menu.innerHTML =
       '<button class="menu-item" type="button" role="menuitem" tabindex="-1" data-cmd="url">' + icon("link") + "Copy URL</button>" +
       '<button class="menu-item" type="button" role="menuitem" tabindex="-1" data-cmd="sysid">' + icon("hash") + "Copy sys_id</button>" +
+      '<button class="menu-item" type="button" role="menuitem" tabindex="-1" data-cmd="email">' + icon("mail") + "Copy email</button>" +
       '<div class="menu-sep" role="separator"></div>' +
       '<button class="menu-item" type="button" role="menuitem" tabindex="-1" data-cmd="xml">' + icon("code") + "Show XML</button>";
   }
@@ -626,6 +647,7 @@
     closeMenu(false);
     if (cmd === "url") copy(recordUrl(), "URL copied");
     else if (cmd === "sysid") copy(R.meta.sysId, "sys_id copied");
+    else if (cmd === "email") copy(R.links.email, R.links.email + " copied");
     else if (cmd === "xml") { if (trigger) trigger.focus({ preventScroll: true }); showXml(); return; }
     if (trigger) trigger.focus({ preventScroll: true });
   }
@@ -731,6 +753,13 @@
   var pActive = 0, pResults = [], pReturn = null;
 
   function buildCommands() {
+    var actions = [
+      { group: "Actions", label: "Contact", hint: R.links.email, icon: "mail", keywords: ["contact", "email", "mail", "hire", "message", "cv"], run: contact },
+      { group: "Actions", label: "Open LinkedIn", hint: "linkedin.com", icon: "external", keywords: ["linkedin", "in"], run: function () { openExt(R.links.linkedin); } },
+      { group: "Actions", label: "Open GitHub", hint: "github.com", icon: "external", keywords: ["github", "git", "code", "repos"], run: function () { openExt(R.links.github); } },
+      { group: "Actions", label: "Copy email address", hint: "Clipboard", icon: "copy", keywords: ["copy email", "email"], run: function () { copy(R.links.email, R.links.email + " copied"); } },
+      { group: "Actions", label: "Switch theme", hint: "Light / dark", icon: "contrast", keywords: ["theme", "dark", "light", "mode"], run: toggleTheme }
+    ];
     var lists = LISTS.map(function (def) {
       var data = R[def.key];
       return {
@@ -738,36 +767,55 @@
         keywords: [def.key.toLowerCase(), data.label.toLowerCase()].concat(def.key === "offDuty" ? ["hobbies", "off duty"] : []),
         run: function () { goToList(def.key); }
       };
-    });
-    return lists.concat([
+    }).concat([
       { group: "Jump to", label: "Activity", hint: "Journal", icon: "pulse", keywords: ["activity", "journal", "history", "timeline"], run: goToActivity },
       { group: "Jump to", label: "Record", hint: R.meta.number, icon: "folder", keywords: ["record", "top", "profile", "fields", R.meta.number.toLowerCase()], run: function () {
         window.scrollTo({ top: 0, behavior: smooth() });
         $("#record-name").setAttribute("tabindex", "-1");
         $("#record-name").focus({ preventScroll: true });
-      } },
-      { group: "Actions", label: "Contact", hint: "Email", icon: "mail", keywords: ["contact", "email", "mail", "hire", "message"], run: function () { location.href = mailto; } },
-      { group: "Actions", label: "Open LinkedIn", hint: "linkedin.com", icon: "external", keywords: ["linkedin", "in"], run: function () { openExt(R.links.linkedin); } },
-      { group: "Actions", label: "Open GitHub", hint: "github.com", icon: "external", keywords: ["github", "git", "code", "repos"], run: function () { openExt(R.links.github); } },
-      { group: "Actions", label: "Switch theme", hint: "Light / dark", icon: "contrast", keywords: ["theme", "dark", "light", "mode"], run: toggleTheme },
-      { group: "Actions", label: "Copy email address", hint: "Clipboard", icon: "copy", keywords: ["copy email", "email"], run: function () { copy(R.links.email, "Email address copied"); } }
-    ]).concat(R.projects.rows.map(function (p) {
+      } }
+    ]);
+    var projects = R.projects.rows.map(function (p) {
       return {
         group: "Records", label: p.name, hint: p.number, icon: "folder",
-        keywords: [p.name.toLowerCase(), p.number.toLowerCase(), "project"].concat(p.stack.map(function (s) { return s.toLowerCase(); })),
+        keywords: [p.name.toLowerCase(), p.number.toLowerCase(), "project"].concat(p.stack.map(function (x) { return x.toLowerCase(); })),
         run: function () { openPreview(p.number, null); }
+      };
+    });
+    /* Search-only: the record's own contents, so typing a value finds where it lives. */
+    var fields = R.fields.map(function (f) {
+      var value = f.list ? f.list.join(", ") : f.value;
+      return {
+        group: "Fields", label: f.label, hint: value, icon: "lock", hidden: true,
+        keywords: [f.label.toLowerCase(), f.name, String(value).toLowerCase()].concat(f.list ? f.list.map(function (x) { return x.toLowerCase(); }) : []),
+        run: function () { goToField(f.id); }
+      };
+    });
+    var rows = R.experience.rows.map(function (r) {
+      return {
+        group: "Experience", label: r.role, hint: r.number, icon: "list", hidden: true,
+        keywords: [r.role.toLowerCase(), r.company.toLowerCase(), r.number.toLowerCase(), "experience", "job"],
+        run: function () { goToRow("experience", r.number); }
+      };
+    }).concat(R.certifications.rows.map(function (r) {
+      return {
+        group: "Certifications", label: r.name, hint: r.issued, icon: "badge", hidden: true,
+        keywords: [r.name.toLowerCase(), "csa", "certification", "credly", r.issuer.toLowerCase()],
+        run: function () { goToRow("certifications", r.name); }
       };
     })).concat(R.offDuty.rows.map(function (r) {
       return {
-        group: "Off-duty", label: r.item, hint: r.category, icon: "pulse",
+        group: "Off-duty", label: r.item, hint: r.category, icon: "pulse", hidden: true,
         keywords: [r.key, r.item.toLowerCase(), r.category.toLowerCase()],
         run: function () { goToRow("offDuty", r.key); }
       };
-    })).concat([
+    }));
+    var system = [
       { group: "System", label: "Show XML", hint: R.meta.table, icon: "code", hidden: true, keywords: ["xml", "show xml", "export", "unload"], run: showXml },
       { group: "System", label: "Copy sys_id", hint: "32 hex", icon: "hash", hidden: true, keywords: ["sys_id", "sysid", "sys id"], run: function () { copy(R.meta.sysId, "sys_id copied"); } },
       { group: "System", label: "Copy URL", hint: "Clipboard", icon: "link", hidden: true, keywords: ["url", "copy url", "share", "link"], run: function () { copy(recordUrl(), "URL copied"); } }
-    ]);
+    ];
+    return actions.concat(lists, projects, fields, rows, system);
   }
 
   var COMMANDS = [];
@@ -785,8 +833,9 @@
       else if (h.indexOf(q) === 0) best = Math.max(best, 80);
       else if (h.split(/[\s/._()-]+/).some(function (w) { return w.indexOf(q) === 0; })) best = Math.max(best, 60);
       else if (h.indexOf(q) > -1) best = Math.max(best, 40);
-      else if (q.length > 2 && subseq(q, h)) best = Math.max(best, 10);
     });
+    /* Fuzzy matching only on the command's own label: field values are long enough to match anything. */
+    if (best < 0 && q.length > 2 && subseq(q, cmd.label.toLowerCase())) best = 10;
     return best;
   }
 
@@ -806,7 +855,10 @@
         .sort(function (a, b) { return b.s - a.s; })
         .map(function (x) { return x.c; });
       html = pResults.map(itemHtml).join("");
-      if (!pResults.length) html = '<div class="palette-empty">No records to display</div>';
+      if (!pResults.length) {
+        pResults = COMMANDS.filter(function (c) { return c.run === contact || c.label === "Open LinkedIn"; });
+        html = '<div class="palette-empty">No records to display</div><div class="palette-group" role="presentation">Try</div>' + pResults.map(itemHtml).join("");
+      }
     }
     pList.innerHTML = html;
     pActive = 0;
@@ -918,6 +970,7 @@
       renderFooter();
       renderStuck();
       wireStuck();
+      wireContact();
       wireTabs();
       wireRows();
       wireMenu();
@@ -942,6 +995,11 @@
       var hash = decodeURIComponent(location.hash.slice(1)).toLowerCase();
       var match = LISTS.filter(function (d) { return d.key.toLowerCase() === hash || R[d.key].label.toLowerCase() === hash; })[0];
       if (match) selectTab(match.key);
+      var project = projectFromHash(hash);
+      if (project) {
+        selectTab("projects");
+        setTimeout(function () { openPreview(project.number, $('#panel-projects tr[data-row="' + project.number + '"]')); }, 320);
+      }
 
       openRecord();
     } catch (err) {
