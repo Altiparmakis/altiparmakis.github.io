@@ -110,7 +110,7 @@ window.RECORD = {
     rows: [
       { key: "gym", category: "Training", item: "Gym, a lot", state: "In Progress", keywords: ["gym", "training", "lifting"] },
       { key: "games", category: "Games", item: "PUBG, mostly", state: "In Progress", keywords: ["games", "gaming", "pubg"] },
-      { key: "music", category: "Music", item: "Avenged Sevenfold, RHCP", state: "Always On", keywords: ["music", "a7x", "avenged sevenfold", "rhcp", "red hot chili peppers"] }
+      { key: "music", category: "Music", item: "A7X, RHCP", state: "Always On", keywords: ["music", "a7x", "avenged sevenfold", "rhcp", "red hot chili peppers"] }
     ]
   },
 
