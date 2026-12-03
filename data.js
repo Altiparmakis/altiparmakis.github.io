@@ -14,7 +14,6 @@ window.RECORD = {
     number: "KA0000001",
     sysId: "c0ffee0d5e7a4c11ab1e2024de5c2026",
     updatedBy: "k.altiparmakis",
-    created: "2026",
     url: "https://altiparmakis.github.io/"
   },
 
@@ -48,7 +47,7 @@ window.RECORD = {
     { id: "short_description", name: "short_description", label: "Short description", value: "Turning messy processes into apps people actually use.", full: true }
   ],
 
-  /* Related lists, shown as tabs in this order. */
+  /* Related lists, shown as tabs in this order. Off-duty `keywords` are extra command palette search terms. */
   experience: {
     label: "Experience",
     filter: "All > Profile = KA0000001",
@@ -109,9 +108,9 @@ window.RECORD = {
     label: "Off-duty",
     filter: "All > Off duty = true",
     rows: [
-      { key: "gym", category: "Training", item: "Gym", state: "In Progress" },
-      { key: "games", category: "Games", item: "PUBG, plus whatever's new", state: "In Progress" },
-      { key: "music", category: "Music", item: "Rock / Metal", state: "Always On" }
+      { key: "gym", category: "Training", item: "Gym, a lot", state: "In Progress", keywords: ["gym", "training", "lifting"] },
+      { key: "games", category: "Games", item: "PUBG, mostly", state: "In Progress", keywords: ["games", "gaming", "pubg"] },
+      { key: "music", category: "Music", item: "Avenged Sevenfold, RHCP", state: "Always On", keywords: ["music", "a7x", "avenged sevenfold", "rhcp", "red hot chili peppers"] }
     ]
   },
 

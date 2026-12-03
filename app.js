@@ -76,7 +76,7 @@
         '<div class="identity">' +
           '<picture class="identity-photo sk" style="--i:0">' +
             '<source srcset="' + esc(ph.webp) + '" type="image/webp">' +
-            '<img src="' + esc(ph.jpg) + '" alt="Portrait of ' + esc(p.name) + '" width="72" height="72">' +
+            '<img src="' + esc(ph.jpg) + '" alt="Portrait of ' + esc(p.name) + '" width="64" height="64">' +
           "</picture>" +
           '<div class="identity-text">' +
             '<h1 class="record-name sk" id="record-name" style="--i:0"><span>' + esc(p.name) + "</span></h1>" +
@@ -196,14 +196,12 @@
     var items = R.activity.map(function (a, i) {
       return '<li class="entry rv" style="--i:' + (i + 3) + '">' +
         '<span class="entry-node" aria-hidden="true"></span>' +
-        '<div class="entry-main">' +
-          '<div class="entry-head"><span class="entry-actor">system</span>' +
-          '<time class="entry-time" datetime="' + esc(a.when) + '">' + esc(a.when) + "</time></div>" +
-          '<button class="entry-body" type="button" data-jump="' + i + '">' +
-            '<span class="entry-text">' + formatLine(a.line) + "</span>" +
-            icon("jump", "entry-jump") + '<span class="vh">. Show in the record.</span>' +
-          "</button>" +
-        "</div>" +
+        '<button class="entry-main" type="button" data-jump="' + i + '">' +
+          '<span class="entry-head"><span class="entry-actor">system</span>' +
+          '<time class="entry-time" datetime="' + esc(a.when) + '">' + esc(a.when) + "</time></span>" +
+          '<span class="entry-text">' + formatLine(a.line) + "</span>" +
+          '<span class="vh">. Show in the record.</span>' +
+        "</button>" +
       "</li>";
     }).join("");
     $("#activity").innerHTML =
@@ -235,8 +233,7 @@
 
   function renderFooter() {
     $("#record-footer").innerHTML =
-      "<span>Updated by " + esc(R.meta.updatedBy) + ' · <time datetime="' + updated.toISOString() + '">' + updatedStamp + "</time></span>" +
-      "<span>Created " + esc(R.meta.created) + "</span>";
+      "<span>Updated by " + esc(R.meta.updatedBy) + ' · <time datetime="' + updated.toISOString() + '">' + updatedStamp + "</time></span>";
   }
 
   /* ---------- Tabs ---------- */
@@ -407,7 +404,7 @@
   function goToActivity() {
     var a = $("#activity");
     a.scrollIntoView({ behavior: smooth(), block: "start" });
-    var first = $(".entry-body", a);
+    var first = $(".entry-main", a);
     if (first) first.focus({ preventScroll: true });
   }
 
@@ -493,7 +490,7 @@
         '<dl class="fields">' + fields + "</dl>" +
       "</div>" +
       '<div class="panel-foot">' + code +
-        (p.live ? '<a class="btn btn--primary" ' + ext(p.live) + ">Live" + icon("external") + newTab + "</a>" : "") +
+        (p.live ? '<a class="btn btn--ink" ' + ext(p.live) + ">Live" + icon("external") + newTab + "</a>" : "") +
       "</div>";
     openDialog(panel, function () { var c = $("[data-close]", panel); if (c) c.focus(); });
     setHash(p.number.toLowerCase());
@@ -806,7 +803,7 @@
     })).concat(R.offDuty.rows.map(function (r) {
       return {
         group: "Off-duty", label: r.item, hint: r.category, icon: "pulse", hidden: true,
-        keywords: [r.key, r.item.toLowerCase(), r.category.toLowerCase()],
+        keywords: [r.key, r.item.toLowerCase(), r.category.toLowerCase(), "off-duty"].concat(r.keywords || []),
         run: function () { goToRow("offDuty", r.key); }
       };
     }));
