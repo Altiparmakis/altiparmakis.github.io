@@ -1,0 +1,8 @@
+# Local design tooling (skill install, review captures, caches)
+.claude/
+.impeccable/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
